@@ -1,0 +1,1080 @@
+<!DOCTYPE html>
+<html lang="en">
+<head>
+  <meta charset="UTF-8" />
+  <meta name="viewport" content="width=device-width, initial-scale=1.0" />
+  <title>LocalReel — Local Media Utility</title>
+  <style>
+    :root {
+      --bg: #faf9f6;
+      --surface: #ffffff;
+      --surface-low: #f4f3f0;
+      --surface-container: #efeeeb;
+      --ink: #1b1c1a;
+      --ink-strong: #1b1b1e;
+      --ink-hover: #2d2c28;
+      --muted: #5a595e;
+      --subtle: #77767b;
+      --border: #d8d6d0;
+      --border-soft: #e6e4de;
+      --ok: #0f763c;
+      --ok-bg: #eef7f1;
+      --err: #b42318;
+      --err-bg: #fef3f2;
+      --err-border: #f3c6c2;
+      --radius: 8px;
+      --radius-sm: 6px;
+      --font-sans: -apple-system, BlinkMacSystemFont, "Segoe UI", "Inter", Roboto, Helvetica, Arial, sans-serif;
+      --font-mono: ui-monospace, "Cascadia Mono", "SFMono-Regular", Menlo, Consolas, monospace;
+    }
+
+    *,
+    *::before,
+    *::after {
+      box-sizing: border-box;
+    }
+
+    html,
+    body {
+      margin: 0;
+      padding: 0;
+    }
+
+    body {
+      min-height: 100vh;
+      display: flex;
+      flex-direction: column;
+      background: var(--bg);
+      color: var(--ink);
+      font-family: var(--font-sans);
+      font-size: 14px;
+      line-height: 1.5;
+      -webkit-font-smoothing: antialiased;
+    }
+
+    /* Top utility bar */
+    .topbar {
+      width: 100%;
+      background: var(--bg);
+      border-bottom: 1px solid var(--border);
+      position: sticky;
+      top: 0;
+      z-index: 20;
+    }
+
+    .topbar-inner {
+      max-width: 1120px;
+      margin: 0 auto;
+      padding: 14px 24px;
+      display: flex;
+      align-items: center;
+      justify-content: space-between;
+      gap: 16px;
+      flex-wrap: wrap;
+    }
+
+    .brand {
+      display: flex;
+      align-items: baseline;
+      gap: 10px;
+    }
+
+    .brand-name {
+      font-size: 15px;
+      font-weight: 700;
+      letter-spacing: -0.02em;
+      color: var(--ink-strong);
+    }
+
+    .brand-sub {
+      font-size: 13px;
+      color: var(--muted);
+    }
+
+    .topbar-right {
+      display: flex;
+      align-items: center;
+      gap: 14px;
+    }
+
+    .status-chip {
+      display: inline-flex;
+      align-items: center;
+      gap: 7px;
+      padding: 4px 10px;
+      background: var(--surface);
+      border: 1px solid var(--border);
+      border-radius: var(--radius-sm);
+      font-family: var(--font-mono);
+      font-size: 11.5px;
+      color: var(--muted);
+      white-space: nowrap;
+    }
+
+    .dot {
+      width: 7px;
+      height: 7px;
+      border-radius: 50%;
+      background: var(--subtle);
+      flex-shrink: 0;
+    }
+
+    .status-chip.ok .dot {
+      background: var(--ok);
+    }
+
+    .status-chip.err .dot {
+      background: var(--err);
+    }
+
+    .status-chip.ok {
+      color: var(--ink);
+    }
+
+    .status-chip.err {
+      color: var(--err);
+      border-color: var(--err-border);
+      background: var(--err-bg);
+    }
+
+    .engine-note {
+      font-size: 12.5px;
+      color: var(--muted);
+      font-weight: 500;
+    }
+
+    /* Main workspace column */
+    .workspace {
+      flex: 1;
+      width: 100%;
+      max-width: 880px;
+      margin: 0 auto;
+      padding: 48px 24px 56px;
+    }
+
+    /* Control block */
+    .control-card {
+      background: var(--surface);
+      border: 1px solid var(--border);
+      border-radius: var(--radius);
+      overflow: hidden;
+    }
+
+    .extract-form {
+      padding: 20px 22px 18px;
+    }
+
+    .form-head {
+      display: flex;
+      align-items: center;
+      justify-content: space-between;
+      gap: 12px;
+      margin-bottom: 8px;
+    }
+
+    .form-label {
+      font-size: 13px;
+      font-weight: 600;
+      color: var(--ink);
+    }
+
+    .ghost-actions {
+      display: flex;
+      align-items: center;
+      gap: 4px;
+    }
+
+    .btn-ghost {
+      appearance: none;
+      background: transparent;
+      border: none;
+      padding: 4px 8px;
+      border-radius: 5px;
+      font-family: var(--font-sans);
+      font-size: 12.5px;
+      font-weight: 500;
+      color: var(--muted);
+      cursor: pointer;
+      transition: background 0.12s ease, color 0.12s ease;
+    }
+
+    .btn-ghost:hover {
+      background: var(--surface-low);
+      color: var(--ink-strong);
+    }
+
+    .input-row {
+      display: flex;
+      gap: 10px;
+      align-items: stretch;
+    }
+
+    .url-input {
+      flex: 1 1 auto;
+      min-width: 0;
+      padding: 10px 14px;
+      border: 1px solid var(--border);
+      border-radius: var(--radius);
+      background: var(--surface);
+      color: var(--ink-strong);
+      font-family: var(--font-mono);
+      font-size: 13px;
+      outline: none;
+      transition: border-color 0.12s ease;
+    }
+
+    .url-input::placeholder {
+      color: #9a9891;
+    }
+
+    .url-input:focus {
+      border-color: var(--ink-strong);
+    }
+
+    .btn {
+      display: inline-flex;
+      align-items: center;
+      justify-content: center;
+      gap: 7px;
+      padding: 9px 16px;
+      border-radius: var(--radius);
+      border: 1px solid transparent;
+      font-family: var(--font-sans);
+      font-size: 13px;
+      font-weight: 500;
+      text-decoration: none;
+      cursor: pointer;
+      white-space: nowrap;
+      transition: background 0.12s ease, border-color 0.12s ease, color 0.12s ease, opacity 0.12s ease;
+    }
+
+    .btn:disabled {
+      opacity: 0.55;
+      cursor: not-allowed;
+    }
+
+    .btn-primary {
+      background: var(--ink-strong);
+      color: #ffffff;
+    }
+
+    .btn-primary:hover:not(:disabled) {
+      background: var(--ink-hover);
+    }
+
+    .btn-secondary {
+      background: var(--surface-low);
+      border-color: var(--border);
+      color: var(--ink-strong);
+    }
+
+    .btn-secondary:hover:not(:disabled) {
+      background: var(--surface-container);
+    }
+
+    .btn-sm {
+      padding: 4px 10px;
+      font-size: 12px;
+      border-radius: var(--radius-sm);
+      background: var(--surface);
+      border: 1px solid var(--border);
+      color: var(--ink);
+    }
+
+    .btn-sm:hover:not(:disabled) {
+      background: var(--surface-container);
+    }
+
+    .btn-sm-danger {
+      color: var(--muted);
+    }
+
+    .btn-sm-danger:hover:not(:disabled) {
+      color: var(--err);
+      border-color: var(--err-border);
+      background: var(--err-bg);
+    }
+
+    .btn svg {
+      width: 15px;
+      height: 15px;
+      flex-shrink: 0;
+    }
+
+    /* Feedback strip */
+    .feedback {
+      display: none;
+      align-items: center;
+      justify-content: space-between;
+      gap: 12px;
+      margin-top: 14px;
+      padding: 9px 13px;
+      border-radius: var(--radius-sm);
+      border: 1px solid var(--border);
+      background: var(--surface-low);
+      font-size: 13px;
+      color: var(--ink);
+      word-break: break-word;
+    }
+
+    .feedback.visible {
+      display: flex;
+    }
+
+    .feedback-main {
+      display: flex;
+      align-items: center;
+      gap: 9px;
+      min-width: 0;
+    }
+
+    .feedback-code {
+      font-family: var(--font-mono);
+      font-size: 11px;
+      color: var(--subtle);
+      white-space: nowrap;
+      flex-shrink: 0;
+    }
+
+    .feedback.ok {
+      border-color: var(--border);
+      background: var(--surface-low);
+    }
+
+    .feedback.ok .dot {
+      background: var(--ok);
+    }
+
+    .feedback.error {
+      background: var(--err-bg);
+      border-color: var(--err-border);
+      color: var(--err);
+    }
+
+    .feedback.error .dot {
+      background: var(--err);
+    }
+
+    .feedback.error .feedback-code {
+      color: var(--err);
+    }
+
+    .spinner {
+      width: 13px;
+      height: 13px;
+      border: 1.5px solid #c9c7c0;
+      border-top-color: var(--ink-strong);
+      border-radius: 50%;
+      animation: spin 0.7s linear infinite;
+      flex-shrink: 0;
+    }
+
+    @keyframes spin {
+      to {
+        transform: rotate(360deg);
+      }
+    }
+
+    /* Utility bar inside control card */
+    .utility-bar {
+      border-top: 1px solid var(--border);
+      background: var(--surface-low);
+      padding: 10px 22px;
+      display: flex;
+      align-items: center;
+      justify-content: space-between;
+      gap: 12px;
+      flex-wrap: wrap;
+    }
+
+    .endpoint-tag {
+      font-family: var(--font-mono);
+      font-size: 11.5px;
+      color: var(--muted);
+      background: var(--surface-container);
+      border: 1px solid var(--border);
+      border-radius: 5px;
+      padding: 3px 8px;
+    }
+
+    .cookie-controls {
+      display: flex;
+      align-items: center;
+      gap: 8px;
+      flex-wrap: wrap;
+    }
+
+    .cookie-label {
+      font-size: 12px;
+      font-weight: 500;
+      color: var(--muted);
+    }
+
+    .cookie-select {
+      appearance: auto;
+      background: var(--surface);
+      color: var(--ink-strong);
+      border: 1px solid var(--border);
+      border-radius: var(--radius-sm);
+      padding: 4px 8px;
+      font-family: var(--font-sans);
+      font-size: 12px;
+      outline: none;
+    }
+
+    .cookie-select:focus {
+      border-color: var(--ink-strong);
+    }
+
+    .cookie-state {
+      display: inline-flex;
+      align-items: center;
+      gap: 6px;
+      font-family: var(--font-mono);
+      font-size: 11.5px;
+      color: var(--muted);
+      padding: 0 2px;
+    }
+
+    .cookie-state.active .dot {
+      background: var(--ok);
+    }
+
+    /* Result section */
+    .results-section {
+      margin-top: 34px;
+      display: none;
+    }
+
+    .results-section.visible {
+      display: block;
+    }
+
+    .results-header {
+      display: flex;
+      align-items: baseline;
+      justify-content: space-between;
+      gap: 12px;
+      padding-bottom: 14px;
+      border-bottom: 1px solid var(--border);
+      flex-wrap: wrap;
+    }
+
+    .results-title-group {
+      display: flex;
+      align-items: baseline;
+      gap: 10px;
+      flex-wrap: wrap;
+      min-width: 0;
+    }
+
+    .results-title {
+      margin: 0;
+      font-size: 18px;
+      font-weight: 600;
+      letter-spacing: -0.015em;
+      color: var(--ink-strong);
+      word-break: break-word;
+    }
+
+    .results-author {
+      font-family: var(--font-mono);
+      font-size: 13px;
+      color: var(--muted);
+    }
+
+    .count-tag {
+      font-family: var(--font-mono);
+      font-size: 11.5px;
+      color: var(--muted);
+      background: var(--surface-container);
+      border: 1px solid var(--border);
+      border-radius: 5px;
+      padding: 2px 8px;
+      white-space: nowrap;
+    }
+
+    .media-list {
+      margin-top: 22px;
+      display: flex;
+      flex-direction: column;
+      gap: 24px;
+    }
+
+    .media-item {
+      display: grid;
+      grid-template-columns: minmax(0, 320px) minmax(0, 1fr);
+      gap: 24px;
+      align-items: start;
+    }
+
+    .preview-frame {
+      background: var(--ink-strong);
+      border: 1px solid var(--border);
+      border-radius: var(--radius);
+      overflow: hidden;
+    }
+
+    .preview-media {
+      display: block;
+      width: 100%;
+      max-height: 460px;
+      aspect-ratio: 4 / 5;
+      object-fit: contain;
+      background: #141416;
+    }
+
+    .meta-panel {
+      background: var(--surface);
+      border: 1px solid var(--border);
+      border-radius: var(--radius);
+      padding: 22px 24px;
+    }
+
+    .meta-heading {
+      margin: 0 0 12px;
+      font-size: 12.5px;
+      font-weight: 600;
+      color: var(--muted);
+      letter-spacing: 0.01em;
+    }
+
+    .meta-list {
+      margin: 0;
+      border-top: 1px solid var(--border-soft);
+      border-bottom: 1px solid var(--border-soft);
+    }
+
+    .meta-row {
+      display: flex;
+      align-items: baseline;
+      justify-content: space-between;
+      gap: 16px;
+      padding: 10px 0;
+      border-bottom: 1px solid var(--border-soft);
+    }
+
+    .meta-row:last-child {
+      border-bottom: none;
+    }
+
+    .meta-row dt {
+      font-size: 13px;
+      color: var(--muted);
+      flex-shrink: 0;
+    }
+
+    .meta-row dd {
+      margin: 0;
+      font-family: var(--font-mono);
+      font-size: 13px;
+      color: var(--ink-strong);
+      text-align: right;
+      word-break: break-all;
+    }
+
+    .action-row {
+      margin-top: 20px;
+      display: flex;
+      align-items: center;
+      gap: 8px;
+      flex-wrap: wrap;
+    }
+
+    /* Hint line */
+    .hint-note {
+      margin: 36px 0 0;
+      text-align: center;
+      font-size: 12.5px;
+      color: var(--subtle);
+    }
+
+    /* Footer */
+    .footer {
+      width: 100%;
+      border-top: 1px solid var(--border);
+      background: var(--bg);
+      margin-top: auto;
+    }
+
+    .footer-inner {
+      max-width: 1120px;
+      margin: 0 auto;
+      padding: 14px 24px;
+      display: flex;
+      align-items: center;
+      justify-content: space-between;
+      gap: 12px;
+      flex-wrap: wrap;
+      font-size: 12.5px;
+      color: var(--muted);
+    }
+
+    .footer-meta {
+      font-family: var(--font-mono);
+      font-size: 11.5px;
+      color: var(--subtle);
+    }
+
+    @media (max-width: 720px) {
+      .workspace {
+        padding: 28px 16px 40px;
+      }
+
+      .input-row {
+        flex-direction: column;
+      }
+
+      .media-item {
+        grid-template-columns: 1fr;
+      }
+
+      .engine-note {
+        display: none;
+      }
+    }
+  </style>
+</head>
+<body>
+  <header class="topbar">
+    <div class="topbar-inner">
+      <div class="brand">
+        <span class="brand-name">LocalReel</span>
+        <span class="brand-sub">Local media utility</span>
+      </div>
+      <div class="topbar-right">
+        <div id="serverStatus" class="status-chip">
+          <span class="dot" aria-hidden="true"></span>
+          <span id="serverStatusText">Checking backend...</span>
+        </div>
+        <span id="engineReadyLabel" class="engine-note">Local Engine</span>
+      </div>
+    </div>
+  </header>
+
+  <main class="workspace">
+    <section class="control-card" aria-label="URL Extraction">
+      <form id="extractForm" class="extract-form" novalidate>
+        <div class="form-head">
+          <label class="form-label" for="urlInput">Instagram URL</label>
+          <div class="ghost-actions">
+            <button type="button" id="pasteBtn" class="btn-ghost">Paste</button>
+            <button type="button" id="clearBtn" class="btn-ghost">Clear</button>
+          </div>
+        </div>
+
+        <div class="input-row">
+          <input
+            id="urlInput"
+            class="url-input"
+            type="url"
+            placeholder="https://www.instagram.com/reel/..."
+            autocomplete="off"
+            spellcheck="false"
+            required
+          />
+          <button type="submit" id="extractBtn" class="btn btn-primary">
+            <svg viewBox="0 0 16 16" fill="none" stroke="currentColor" stroke-width="1.6" stroke-linecap="round" stroke-linejoin="round" aria-hidden="true">
+              <path d="M8 2.5v7.5" />
+              <path d="M4.75 7.25L8 10.5l3.25-3.25" />
+              <path d="M3 13h10" />
+            </svg>
+            <span>Extract</span>
+          </button>
+        </div>
+
+        <div id="feedback" class="feedback" role="status" aria-live="polite"></div>
+      </form>
+
+      <div class="utility-bar">
+        <code id="apiBaseLabel" class="endpoint-tag"></code>
+
+        <div class="cookie-controls">
+          <label class="cookie-label" for="browserSelect">Cookies</label>
+          <select id="browserSelect" class="cookie-select" aria-label="Cookies Source">
+            <option value="auto">Auto (cookies.txt)</option>
+            <option value="chrome">Chrome</option>
+            <option value="edge">Edge</option>
+            <option value="firefox">Firefox</option>
+            <option value="brave">Brave</option>
+            <option value="none">None</option>
+          </select>
+
+          <span id="cookiesState" class="cookie-state">
+            <span class="dot" aria-hidden="true"></span>
+            <span id="cookiesInfo">Checking...</span>
+          </span>
+
+          <input type="file" id="cookiesFileInput" accept=".txt,text/plain" style="display: none;" />
+          <button type="button" id="uploadCookiesBtn" class="btn btn-sm">Upload cookies.txt</button>
+          <button type="button" id="removeCookiesBtn" class="btn btn-sm btn-sm-danger" style="display: none;">Remove</button>
+        </div>
+      </div>
+    </section>
+
+    <section id="resultsSection" class="results-section" aria-label="Extracted Media Result">
+      <div class="results-header">
+        <div class="results-title-group">
+          <h1 id="resultTitle" class="results-title">Instagram Post</h1>
+          <span id="resultAuthor" class="results-author"></span>
+        </div>
+        <span id="resultCount" class="count-tag"></span>
+      </div>
+
+      <div id="mediaList" class="media-list"></div>
+    </section>
+
+    <p class="hint-note">
+      If extraction fails on login-gated or rate-limited posts, upload a Netscape-format cookies.txt file. For personal archival use only.
+    </p>
+  </main>
+
+  <footer class="footer">
+    <div class="footer-inner">
+      <span>Local-first media utility. All extractions run directly on your machine.</span>
+      <span class="footer-meta">FastAPI · yt-dlp · Streaming Proxy</span>
+    </div>
+  </footer>
+
+  <script>
+    const API_BASE = window.location.protocol === "file:"
+      ? "http://127.0.0.1:3001"
+      : window.location.origin;
+
+    const apiBaseLabel = document.getElementById("apiBaseLabel");
+    const serverStatus = document.getElementById("serverStatus");
+    const serverStatusText = document.getElementById("serverStatusText");
+    const engineReadyLabel = document.getElementById("engineReadyLabel");
+    const cookiesState = document.getElementById("cookiesState");
+    const cookiesInfo = document.getElementById("cookiesInfo");
+    const cookiesFileInput = document.getElementById("cookiesFileInput");
+    const uploadCookiesBtn = document.getElementById("uploadCookiesBtn");
+    const removeCookiesBtn = document.getElementById("removeCookiesBtn");
+    const extractForm = document.getElementById("extractForm");
+    const urlInput = document.getElementById("urlInput");
+    const browserSelect = document.getElementById("browserSelect");
+    const pasteBtn = document.getElementById("pasteBtn");
+    const clearBtn = document.getElementById("clearBtn");
+    const extractBtn = document.getElementById("extractBtn");
+    const feedback = document.getElementById("feedback");
+    const resultsSection = document.getElementById("resultsSection");
+    const resultTitle = document.getElementById("resultTitle");
+    const resultAuthor = document.getElementById("resultAuthor");
+    const resultCount = document.getElementById("resultCount");
+    const mediaList = document.getElementById("mediaList");
+
+    apiBaseLabel.textContent = API_BASE;
+
+    function setFeedback(type, message, statusCode) {
+      feedback.className = "feedback visible " + type;
+      feedback.innerHTML = "";
+
+      const main = document.createElement("div");
+      main.className = "feedback-main";
+
+      if (type === "loading") {
+        const spinner = document.createElement("span");
+        spinner.className = "spinner";
+        spinner.setAttribute("aria-hidden", "true");
+        main.appendChild(spinner);
+      } else {
+        const dot = document.createElement("span");
+        dot.className = "dot";
+        dot.setAttribute("aria-hidden", "true");
+        main.appendChild(dot);
+      }
+
+      const text = document.createElement("span");
+      text.textContent = message;
+      main.appendChild(text);
+      feedback.appendChild(main);
+
+      if (statusCode) {
+        const code = document.createElement("span");
+        code.className = "feedback-code";
+        code.textContent = statusCode;
+        feedback.appendChild(code);
+      }
+    }
+
+    function clearFeedback() {
+      feedback.className = "feedback";
+      feedback.innerHTML = "";
+    }
+
+    function formatBytes(bytes) {
+      if (!bytes || bytes <= 0) return "—";
+      const units = ["B", "KB", "MB", "GB"];
+      const exp = Math.min(Math.floor(Math.log(bytes) / Math.log(1024)), units.length - 1);
+      const value = bytes / Math.pow(1024, exp);
+      return value.toFixed(exp === 0 ? 0 : 1) + " " + units[exp];
+    }
+
+    function formatDuration(seconds) {
+      if (seconds == null || isNaN(seconds)) return "—";
+      const total = Math.round(seconds);
+      const mins = Math.floor(total / 60);
+      const secs = String(total % 60).padStart(2, "0");
+      return mins + ":" + secs;
+    }
+
+    function createMetaRow(label, value) {
+      const row = document.createElement("div");
+      row.className = "meta-row";
+      const dt = document.createElement("dt");
+      dt.textContent = label;
+      const dd = document.createElement("dd");
+      dd.textContent = value;
+      row.appendChild(dt);
+      row.appendChild(dd);
+      return row;
+    }
+
+    async function checkHealth() {
+      try {
+        const res = await fetch(`${API_BASE}/api/health`);
+        if (!res.ok) throw new Error(`HTTP ${res.status}`);
+        const data = await res.json();
+        serverStatus.className = "status-chip ok";
+        serverStatusText.textContent = `Connected · yt-dlp ${data.yt_dlp_version}`;
+        engineReadyLabel.textContent = "Local Engine Ready";
+
+        if (data.cookies_file_detected) {
+          cookiesState.className = "cookie-state active";
+          cookiesInfo.textContent = "cookies.txt active";
+          removeCookiesBtn.style.display = "inline-flex";
+        } else {
+          cookiesState.className = "cookie-state";
+          cookiesInfo.textContent = "No cookies.txt";
+          removeCookiesBtn.style.display = "none";
+        }
+      } catch (_err) {
+        serverStatus.className = "status-chip err";
+        serverStatusText.textContent = "Backend offline";
+        engineReadyLabel.textContent = "Run start.bat";
+        cookiesState.className = "cookie-state";
+        cookiesInfo.textContent = "Disconnected";
+        removeCookiesBtn.style.display = "none";
+      }
+    }
+
+    function renderResults(data) {
+      resultsSection.classList.add("visible");
+      resultTitle.textContent = data.title || "Instagram Post";
+      const handle = data.uploader_id || data.uploader;
+      resultAuthor.textContent = handle ? `@${handle}` : "";
+      resultCount.textContent = `${data.item_count} item${data.item_count === 1 ? "" : "s"}`;
+
+      mediaList.innerHTML = "";
+      data.items.forEach((item) => {
+        const article = document.createElement("article");
+        article.className = "media-item";
+
+        const frame = document.createElement("div");
+        frame.className = "preview-frame";
+
+        if (item.media_type === "image") {
+          const img = document.createElement("img");
+          img.className = "preview-media";
+          img.src = item.url;
+          img.alt = item.title;
+          frame.appendChild(img);
+        } else {
+          const video = document.createElement("video");
+          video.className = "preview-media";
+          video.controls = true;
+          video.playsInline = true;
+          video.preload = "metadata";
+          if (item.thumbnail) video.poster = item.thumbnail;
+          video.src = item.url;
+          frame.appendChild(video);
+        }
+
+        const panel = document.createElement("div");
+        panel.className = "meta-panel";
+
+        const heading = document.createElement("h2");
+        heading.className = "meta-heading";
+        heading.textContent = data.item_count > 1 ? `File Metadata · #${item.index}` : "File Metadata";
+        panel.appendChild(heading);
+
+        const dl = document.createElement("dl");
+        dl.className = "meta-list";
+        dl.appendChild(createMetaRow("Filename", item.filename));
+        dl.appendChild(createMetaRow("Format", (item.ext || "mp4").toUpperCase()));
+        dl.appendChild(
+          createMetaRow(
+            "Resolution",
+            item.width && item.height ? `${item.width}×${item.height}` : "—"
+          )
+        );
+        if (item.media_type !== "image") {
+          dl.appendChild(createMetaRow("Duration", formatDuration(item.duration)));
+        }
+        dl.appendChild(createMetaRow("Approx Size", formatBytes(item.filesize_approx)));
+        panel.appendChild(dl);
+
+        const actions = document.createElement("div");
+        actions.className = "action-row";
+
+        const downloadLink = document.createElement("a");
+        downloadLink.className = "btn btn-primary";
+        const query = new URLSearchParams({ url: item.url, filename: item.filename });
+        downloadLink.href = `${API_BASE}/api/download?${query.toString()}`;
+        downloadLink.innerHTML =
+          '<svg viewBox="0 0 16 16" fill="none" stroke="currentColor" stroke-width="1.6" stroke-linecap="round" stroke-linejoin="round" aria-hidden="true">' +
+          '<path d="M8 2.5v7.5" /><path d="M4.75 7.25L8 10.5l3.25-3.25" /><path d="M3 13h10" /></svg>' +
+          `<span>Download ${(item.ext || "mp4").toUpperCase()}</span>`;
+        actions.appendChild(downloadLink);
+
+        const copyBtn = document.createElement("button");
+        copyBtn.type = "button";
+        copyBtn.className = "btn btn-secondary";
+        copyBtn.textContent = "Copy URL";
+        copyBtn.addEventListener("click", async () => {
+          try {
+            await navigator.clipboard.writeText(item.url);
+            copyBtn.textContent = "Copied";
+            setTimeout(() => { copyBtn.textContent = "Copy URL"; }, 1400);
+          } catch (_err) {
+            copyBtn.textContent = "Failed";
+            setTimeout(() => { copyBtn.textContent = "Copy URL"; }, 1400);
+          }
+        });
+        actions.appendChild(copyBtn);
+
+        const openLink = document.createElement("a");
+        openLink.className = "btn btn-secondary";
+        openLink.href = item.url;
+        openLink.target = "_blank";
+        openLink.rel = "noopener noreferrer";
+        openLink.textContent = "Open CDN";
+        actions.appendChild(openLink);
+
+        panel.appendChild(actions);
+        article.appendChild(frame);
+        article.appendChild(panel);
+        mediaList.appendChild(article);
+      });
+    }
+
+    extractForm.addEventListener("submit", async (event) => {
+      event.preventDefault();
+      const url = urlInput.value.trim();
+      if (!url) {
+        setFeedback("error", "Enter an Instagram Reel or Post URL.", "400");
+        return;
+      }
+
+      extractBtn.disabled = true;
+      resultsSection.classList.remove("visible");
+      setFeedback("loading", "Extracting media metadata...", "PENDING");
+      const startedAt = performance.now();
+
+      try {
+        const res = await fetch(`${API_BASE}/api/extract`, {
+          method: "POST",
+          headers: { "Content-Type": "application/json" },
+          body: JSON.stringify({
+            url,
+            cookies_from_browser: browserSelect.value,
+          }),
+        });
+
+        const payload = await res.json().catch(() => ({}));
+        if (!res.ok) {
+          const err = new Error(payload.detail || `Server returned HTTP ${res.status}`);
+          err.statusCode = `${res.status}`;
+          throw err;
+        }
+
+        const elapsed = ((performance.now() - startedAt) / 1000).toFixed(1);
+        renderResults(payload);
+        setFeedback(
+          "ok",
+          `Extracted ${payload.item_count} item${payload.item_count === 1 ? "" : "s"} in ${elapsed}s`,
+          "200 OK"
+        );
+      } catch (err) {
+        setFeedback(
+          "error",
+          err.message || "Failed to extract media. Verify the backend is running.",
+          err.statusCode || "ERROR"
+        );
+      } finally {
+        extractBtn.disabled = false;
+      }
+    });
+
+    pasteBtn.addEventListener("click", async () => {
+      try {
+        const text = await navigator.clipboard.readText();
+        if (text) {
+          urlInput.value = text.trim();
+          urlInput.focus();
+          clearFeedback();
+        }
+      } catch (_err) {
+        setFeedback("error", "Clipboard access was denied. Paste the URL manually.", "BLOCKED");
+      }
+    });
+
+    clearBtn.addEventListener("click", () => {
+      urlInput.value = "";
+      resultsSection.classList.remove("visible");
+      clearFeedback();
+      urlInput.focus();
+    });
+
+    uploadCookiesBtn.addEventListener("click", () => {
+      cookiesFileInput.click();
+    });
+
+    cookiesFileInput.addEventListener("change", async () => {
+      const file = cookiesFileInput.files && cookiesFileInput.files[0];
+      if (!file) return;
+
+      const formData = new FormData();
+      formData.append("file", file);
+      setFeedback("loading", "Validating and saving cookies.txt...", "UPLOAD");
+
+      try {
+        const res = await fetch(`${API_BASE}/api/cookies`, {
+          method: "POST",
+          body: formData,
+        });
+        const payload = await res.json().catch(() => ({}));
+        if (!res.ok) {
+          const err = new Error(payload.detail || `Upload failed (HTTP ${res.status})`);
+          err.statusCode = `${res.status}`;
+          throw err;
+        }
+        await checkHealth();
+        browserSelect.value = "auto";
+        if (payload.has_instagram_cookies) {
+          setFeedback("ok", "cookies.txt saved and active (source set to Auto).", "200 OK");
+        } else {
+          setFeedback("error", "cookies.txt saved, but no instagram.com cookies were found.", "WARN");
+        }
+      } catch (err) {
+        setFeedback("error", err.message || "Failed to upload cookies.txt.", err.statusCode || "ERROR");
+      } finally {
+        cookiesFileInput.value = "";
+      }
+    });
+
+    removeCookiesBtn.addEventListener("click", async () => {
+      try {
+        const res = await fetch(`${API_BASE}/api/cookies`, { method: "DELETE" });
+        if (!res.ok) throw new Error(`HTTP ${res.status}`);
+        await checkHealth();
+        setFeedback("ok", "cookies.txt removed.", "200 OK");
+      } catch (err) {
+        setFeedback("error", err.message || "Failed to remove cookies.txt.", "ERROR");
+      }
+    });
+
+    checkHealth();
+  </script>
+</body>
+</html>
